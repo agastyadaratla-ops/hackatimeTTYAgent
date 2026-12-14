@@ -81,3 +81,31 @@ show_today() {
 
     pause
 }
+
+show_menu() {
+    clear
+    cat <<'EOF'
++----------------------------------+
+|       H A C K A T I M E          |
++----------------------------------+
+|  1) Today                        |
+|  2) This week                    |
+|  3) Top languages & projects     |
+|  4) Leaderboard                  |
+|  5) Who's hacking now            |
+|  q) Quit                         |
++----------------------------------+
+EOF
+
+}
+
+while true; do
+    show_menu
+    read -rp "  Choose: " choice
+    case "$choice" in
+        1) show_today ;;
+        2|3|4|5) echo "  Coming soon!"; sleep 1 ;;
+        q|Q) echo "  Bye!"; break ;;
+        *) echo "   Not an option."; sleep 1 ;;
+    esac
+done
