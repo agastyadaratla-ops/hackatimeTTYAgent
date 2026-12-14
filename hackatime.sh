@@ -3,7 +3,7 @@ set -euo pipefail
 
 BASE_URL="https://hackatime.hackclub.com"
 CFG="$HOME/.wakatime.cfg"
-
+DAILY_GOAL_MIN="${DAILY_GOAL_MIN:-60}"
 
 for cmd in curl jq; do
     if ! command -v "$cmd" >/dev/null; then
@@ -27,3 +27,29 @@ api() {
 }
 
 api /api/hackatime/v1/users/current/statusbar/today | jq .
+
+box_title(){
+    echo "+----------------------------------+"
+    printf "|  %-32.32s|\n" "$1"
+    echo "+----------------------------------+"
+    echo
+}
+
+pause() {
+    echo
+    read -rp "  Press Enter to go back back..."
+}
+
+draw_bar() {
+    local elapsed=$1 total=$2 fill=${3:-#}
+    local width=30
+    local filled=$((elapsed * width / total))
+    local empty=$(( width - filled))
+    local percent=$(( elapsed *100 / total ))
+
+    printf "["
+    printf '%*s' "$filled" "" | tr ' ' "$fill"
+    printf '%*s' "$empty" "" | tr ' ' '_'
+    printf "] %3d%%\n" "$percent"
+
+}
