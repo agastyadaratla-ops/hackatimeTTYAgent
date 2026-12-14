@@ -53,3 +53,31 @@ draw_bar() {
     printf "] %3d%%\n" "$percent"
 
 }
+
+show_today() {
+    local json text seconds minutes
+    clear
+    box_title "TODAY"
+
+    if ! json=$(api /api/hackatime/v1/users/current/statusbar/today); then
+        echo "  Couldn't reach Hackatime. Check your internet connection."
+        pause
+        return
+    fi
+
+    text=$(jq -r '.data.grand_total.text // "0m"' <<< "$json")
+    seconds=$(jq -r '(.data.grand_total.total_seconds // 0) | floor' <<< "$json")
+    minutes=$(( seconds / 60))
+
+    printf " Coded today: %s\n\n" "$text"
+    printf " Daily goal:   "
+    if (( minutes >= DAILY_GOAL_MIN)); then
+        draw_bar "$DAILY_GOAL_MIN" "$DAILY_GOAL_MIN"
+        printf "  Goal reached! Great job!\n"
+    else
+        draw_bar "$minutes" "$DAILY_GOAL_MIN"
+        printf " (%d left)\n" $(( DAILY_GOAL_MIN - minutes ))
+    fi
+
+    pause
+}
