@@ -75,6 +75,18 @@ draw_bar() {
 
 }
 
+days_ago() {
+    if date -v-1d +%F >/dev/null 2>$1; then
+        date -v-"$1"d +%F
+    else
+        date -d "$1 days ago" +%F
+    fi
+}
+
+hbar(){
+    printf '%*s' "$1" "" | tr ' ' "${2:-#}"
+}
+
 show_today() {
     local json text seconds minutes
     clear
