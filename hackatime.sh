@@ -3,7 +3,13 @@ set -euo pipefail
 
 BASE_URL="https://hackatime.hackclub.com"
 CFG="$HOME/.wakatime.cfg"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEMO="${HACKATIME_DEMO:-0}"
+if [[ "${1:-}" == "--demo" ]]; then
+    DEMO=1
+fi
 DAILY_GOAL_MIN="${DAILY_GOAL_MIN:-60}"
+
 
 for cmd in curl jq; do
     if ! command -v "$cmd" >/dev/null; then
@@ -16,12 +22,27 @@ if [[ -z "${HACKATIME_API_KEY:-}" && -f "$CFG" ]]; then
     HACKATIME_API_KEY=$(awk -F '=' '/^[[:space:]]*api_key/ { gsub(/[[:space:]]/, "", $2 ); print $2; exit }' "$CFG")
 fi
 
-if [[ -z "${HACKATIME_API_KEY:-}" ]]; then
-    echo "No API key found. Run the Hackatime setup first." >&2
-    exit 1
+if [[ -z "${HACKATIME_API_KEY:-}" ]] && (( ! DEMO )); then
+    echo "No API key found. Starting in Demo mode..." >&2
+    sleep 2
+    DEMO=1
 fi
 
+demo_response() {
+    local file
+    case "$1" in
+        */statusbar/today*) file="today.json" ;;
+        *) echo "No demo data for $1" >&2; return 1;;
+        esac
+        cat "$SCRIPT_DIR/demo/$file"
+}
+
 api() {
+    if (( DEMO )); then
+        demo_response "$1"
+        return
+    fi
+
     printf 'Authorization: Bearer %s\n' "$HACKATIME_API_KEY" |
          curl -sSf --max-time 10 -H @- "$BASE_URL$1"
 }
@@ -96,6 +117,10 @@ show_menu() {
 |  q) Quit                         |
 +----------------------------------+
 EOF
+
+if (( DEMO )); then
+    echo " [DEMO MODE: showing sample data ]"
+fi
 
 }
 
