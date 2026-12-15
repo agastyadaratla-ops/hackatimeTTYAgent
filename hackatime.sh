@@ -115,6 +115,39 @@ show_today() {
     pause
 }
 
+show_week() {
+    local json rows max day secs text len total average
+    clear
+    box_title "THIS WEEK"
+
+    if ! json=$(api "/api/hackatime/v1/users/current/summaries?start=$(days_ago 6)&end=$(days_ago 0)"); then
+        echo "  Couldn't reach Hackatime"
+        pause
+        return
+    fi
+
+    rows=$(jq -r '.data[] | [
+        (.range.date | strptime("%Y-%m-%d") | mktime | strftime("%a %m/%d")),
+        (.grand_total.total_seconds | floor),
+        .grand_total.text
+    ] | @tsv' <<< "$json")
+    max=$(jq '[.data[].grand_total.total_seconds] | max // 0 | floor' <<< "$json")
+    
+    while IFS=$'\t' read -r day secs text; do
+        if (( max > 0)); then
+            len=$(( secs * 25 / max ))
+        else
+            len=0
+        fi
+        printf "  %s |%-25s %s\n" "$day" "$(hbar "$len")" "$text"
+    done <<< "$rows"
+
+    total=$(jq -r '.cumulative_total.text // "0m"' <<< "$json")
+    average=$(jq -r '.daily_average.text // "0m"' <<< "$json")
+    printf "\n Total: %s    Daily average: %s\n" "$total" "$average"
+    pause
+}
+
 show_menu() {
     clear
     cat <<'EOF'
